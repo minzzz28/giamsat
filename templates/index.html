@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ thống an ninh - Bảng điều khiển giám sát chuyên nghiệp</title>
+    <!-- Phông chữ Google Font Outfit / Inter sang trọng -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    <!-- Khung màn hình mờ ảo hiệu ứng Glassmorphism -->
+    <div class="app-container">
+        
+        <!-- Thanh Sidebar Bên Trái điều khiển -->
+        <aside class="sidebar">
+            <div class="brand">
+                <span class="shield-icon">🛡️</span>
+                <h2>Hệ thống an ninh</h2>
+            </div>
+            
+            <nav class="nav-menu">
+                <button class="nav-btn active" data-tab="monitoring-tab">
+                    <span class="icon">📹</span> Giám sát trực tiếp
+                </button>
+                <button class="nav-btn" data-tab="faces-tab">
+                    <span class="icon">👥</span> Người quen
+                </button>
+                <button class="nav-btn" data-tab="events-tab">
+                    <span class="icon">📋</span> Nhật ký cảnh báo
+                </button>
+                <button class="nav-btn" data-tab="settings-tab">
+                    <span class="icon">⚙️</span> Cài đặt hệ thống
+                </button>
+            </nav>
+            
+            <div class="sidebar-status">
+                <div class="status-item">
+                    <span class="status-dot green animate-pulse" id="camera-status-dot"></span>
+                    <span id="camera-status-text">Đang kết nối camera</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-dot green" id="monitor-status-dot"></span>
+                    <span id="monitor-status-text">Bộ lọc hình ảnh: BẬT</span>
+                </div>
+                <div class="status-item" id="alarm-status-container" style="display:none;">
+                    <span class="status-dot red animate-pulse"></span>
+                    <span class="text-red">🚨 ĐANG BÁO ĐỘNG</span>
+                </div>
+            </div>
+        </aside>
+        
+        <!-- Khung Nội Dung Chính bên phải -->
+        <main class="main-content">
+            
+            <!-- Tiêu đề trên (Header) -->
+            <header class="header">
+                <div class="header-title">
+                    <h1 id="page-title">Giám sát trực tiếp</h1>
+                    <p class="subtitle" id="page-subtitle">Xem luồng camera trực tuyến và theo dõi các hoạt động thời gian thực</p>
+                </div>
+                
+                <div class="header-actions">
+                    <button class="btn btn-danger btn-pulse" id="btn-stop-alarm" style="display:none;">
+                        🔇 TẮT CÒI BÁO ĐỘNG
+                    </button>
+                    <div class="stat-indicator">
+                        <span class="label">FPS:</span>
+                        <span class="value" id="fps-val">0.0</span>
+                    </div>
+                </div>
+            </header>
+            
+            <!-- TAB 1: GIÁM SÁT TRỰC TIẾP -->
+            <section class="tab-content active" id="monitoring-tab">
+                <div class="grid-dashboard">
+                    <!-- Khung hình Stream Camera -->
+                    <div class="card card-video">
+                        <div class="card-header">
+                            <h3>Luồng Camera Giám Sát</h3>
+                            <div class="live-badge">TRỰC TIẾP</div>
+                        </div>
+                        <div class="video-container">
+                            <img src="{{ url_for('video_feed') }}" id="video-stream" alt="Tín hiệu camera">
+                        </div>
+                    </div>
+                    
+                    <!-- Khung Phải: Trình Điều Khiển Nhanh & Nhật ký nhanh -->
+                    <div class="flex-column">
+                        <!-- Chỉ số thống kê nhanh -->
+                        <div class="grid-stats">
+                            <div class="card stat-card">
+                                <div class="stat-icon red">👤</div>
+                                <div class="stat-details">
+                                    <h4 id="stat-today-alerts">0</h4>
+                                    <p>Sự kiện hôm nay</p>
+                                </div>
+                            </div>
+                            <div class="card stat-card">
+                                <div class="stat-icon blue">📦</div>
+                                <div class="stat-details">
+                                    <h4 id="stat-total-alerts">0</h4>
+                                    <p>Tổng sự kiện</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Bộ Điều khiển giám sát nhanh -->
+                        <div class="card control-card">
+                            <div class="card-header">
+                                <h3>Điều khiển nhanh</h3>
+                            </div>
+                            <div class="control-items">
+                                <div class="control-item">
+                                    <div class="control-label">
+                                        <span class="title">Bật giám sát</span>
+                                        <span class="desc">Bật/tắt phân tích hình ảnh camera</span>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="switch-monitoring" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Nhật ký cảnh báo nhanh -->
+                        <div class="card recent-logs-card">
+                            <div class="card-header">
+                                <h3>Nhật ký nhanh</h3>
+                            </div>
+                            <div class="logs-container" id="recent-logs-list">
+                                <!-- Chèn động sự kiện bằng JS -->
+                                <div class="empty-state">Hệ thống đang hoạt động an toàn. Chưa có sự kiện.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- TAB 2: NGƯỜI QUEN (FACE REGISTRY) -->
+            <section class="tab-content" id="faces-tab">
+                <div class="grid-faces">
+                    <!-- Trái: Biểu mẫu thêm người quen -->
+                    <div class="card register-face-card">
+                        <div class="card-header">
+                            <h3>Đăng ký Người quen mới</h3>
+                        </div>
+                        <div class="card-body">
+                            <p class="desc">Khai báo khuôn mặt của người quen giúp hệ thống phân biệt, tránh kích hoạt báo còi hú và gửi nhầm tin nhắn Zalo.</p>
+                            
+                            <div class="form-group">
+                                <label for="face-name">Họ và tên người quen</label>
+                                <input type="text" id="face-name" placeholder="Ví dụ: Nguyễn Văn A" autocomplete="off">
+                            </div>
+                            
+                            <!-- Tùy chọn nguồn ảnh -->
+                            <div class="source-options">
+                                <button class="btn btn-secondary flex-1" id="btn-capture-face">
+                                    📸 Chụp từ Camera
+                                </button>
+                                <button class="btn btn-secondary flex-1" id="btn-upload-trigger">
+                                    📤 Tải file ảnh lên
+                                </button>
+                                <input type="file" id="face-file-input" accept="image/*" style="display:none;">
+                            </div>
+                            
+                            <div class="preview-box" id="face-preview-container" style="display:none;">
+                                <h4>Ảnh xem trước</h4>
+                                <div class="preview-img-frame">
+                                    <img id="face-preview-img" src="" alt="Xem trước">
+                                </div>
+                                <button class="btn btn-primary w-100" id="btn-submit-face">
+                                    💾 ĐỒNG Ý LƯU NGƯỜI QUEN
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Phải: Danh sách người quen đã lưu -->
+                    <div class="card faces-list-card">
+                        <div class="card-header">
+                            <h3>Danh sách Người quen đã lưu</h3>
+                        </div>
+                        <div class="faces-grid-container" id="faces-grid">
+                            <!-- JS render khuôn mặt người quen -->
+                            <div class="empty-state">Chưa có người quen nào được lưu. Hãy đăng ký ngay!</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- TAB 3: NHẬT KÝ CẢNH BÁO CHI TIẾT -->
+            <section class="tab-content" id="events-tab">
+                <div class="card">
+                    <div class="card-header flex-row space-between">
+                        <h3>Lịch sử hoạt động & Cảnh báo an ninh</h3>
+                        <button class="btn btn-secondary btn-danger-text" id="btn-clear-events">
+                            🗑️ XÓA SẠCH LỊCH SỬ
+                        </button>
+                    </div>
+                    
+                    <div class="filter-bar">
+                        <button class="filter-btn active" data-filter="all">Tất cả sự kiện</button>
+                        <button class="filter-btn" data-filter="person_unknown">👤 Người lạ xâm nhập</button>
+                        <button class="filter-btn" data-filter="person_known">🟢 Người quen</button>
+                        <button class="filter-btn" data-filter="object">🚙 Đối tượng khác</button>
+                    </div>
+                    
+                    <div class="table-container">
+                        <table class="events-table">
+                            <thead>
+                                <tr>
+                                    <th>Thời gian</th>
+                                    <th>Phân loại sự kiện</th>
+                                    <th>Chi tiết phát hiện</th>
+                                    <th>Độ tin cậy</th>
+                                    <th>Hình ảnh chụp</th>
+                                </tr>
+                            </thead>
+                            <tbody id="events-table-body">
+                                <!-- Chèn dữ liệu bằng JS -->
+                                <tr>
+                                    <td colspan="5" class="text-center">Hệ thống đang tải nhật ký sự kiện...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- TAB 4: CÀI ĐẶT HỆ THỐNG -->
+            <section class="tab-content" id="settings-tab">
+                <div class="grid-settings">
+                    <!-- Thiết lập giám sát tổng quan -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Cấu hình giám sát & Cảnh báo</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="form-group flex-row justify-between align-center">
+                                <div>
+                                    <label class="m-0">Báo chuông còi còi hú</label>
+                                    <p class="desc">Phát tiếng động còi hú lớn trên trình duyệt khi có người lạ đột nhập.</p>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="settings-alarm" checked>
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                            
+                            <hr class="divider">
+                            
+                            <div class="form-group">
+                                <label>Độ nhạy phân tích hình ảnh: <span id="val-confidence">50%</span></label>
+                                <p class="desc">Ngưỡng tin cậy tối thiểu để phát hiện đối tượng mục tiêu.</p>
+                                <input type="range" id="settings-confidence" min="10" max="95" value="50" step="5" class="slider-range">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>Sai số nhận diện người quen: <span id="val-face-tolerance">0.45</span></label>
+                                <p class="desc">Ngưỡng chấp nhận sai biệt khuôn mặt (Giá trị nhỏ = nhận diện càng chính xác nghiêm ngặt).</p>
+                                <input type="range" id="settings-face-tolerance" min="0.2" max="0.8" value="0.45" step="0.05" class="slider-range">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>Thời gian giãn cách cảnh báo (giây): <span id="val-cooldown">15s</span></label>
+                                <p class="desc">Thời gian tối thiểu giữa các lần gửi cảnh báo liên tiếp cho một đối tượng.</p>
+                                <input type="range" id="settings-cooldown" min="3" max="120" value="15" step="1" class="slider-range">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Cấu hình Zalo CallMeBot & Telegram -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Cài đặt gửi thông báo điện thoại</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="form-group flex-row justify-between align-center">
+                                <div>
+                                    <label class="m-0">Bật thông báo điện thoại</label>
+                                    <p class="desc">Gửi cảnh báo xâm nhập ngay lập tức tới điện thoại của bạn.</p>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="settings-notify">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                            
+                            <hr class="divider">
+                            
+                            <!-- Zalo API -->
+                            <div class="notify-group">
+                                <div class="notify-header">
+                                    <span class="icon">💬</span>
+                                    <h4>Thông báo qua ứng dụng Zalo</h4>
+                                </div>
+                                <p class="desc">Nhận tin nhắn Zalo miễn phí từ hệ thống bằng tài khoản CallMeBot.</p>
+                                
+                                <div class="form-group">
+                                    <label for="settings-zalo-phone">Số điện thoại Zalo người nhận (ví dụ: +84912345678)</label>
+                                    <input type="text" id="settings-zalo-phone" placeholder="+84...">
+                                </div>
+                                <div class="form-group">
+                                    <label for="settings-zalo-apikey">API Key nhận từ CallMeBot</label>
+                                    <input type="password" id="settings-zalo-apikey" placeholder="Nhập API Key Zalo">
+                                </div>
+                                <button class="btn btn-secondary" id="btn-test-zalo">⚡ GỬI THỬ TIN NHẮN ZALO</button>
+                            </div>
+                            
+                            <hr class="divider">
+                            
+                            <!-- Telegram API -->
+                            <div class="notify-group">
+                                <div class="notify-header">
+                                    <span class="icon">✈️</span>
+                                    <h4>Thông báo qua ứng dụng Telegram</h4>
+                                </div>
+                                <p class="desc">Gửi tin nhắn kèm ảnh chụp đối tượng lạ đột nhập rõ nét.</p>
+                                
+                                <div class="form-group">
+                                    <label for="settings-telegram-token">Telegram Bot Token</label>
+                                    <input type="password" id="settings-telegram-token" placeholder="Bot Token">
+                                </div>
+                                <div class="form-group">
+                                    <label for="settings-telegram-chatid">Telegram Chat ID</label>
+                                    <input type="text" id="settings-telegram-chatid" placeholder="Chat ID">
+                                </div>
+                                <button class="btn btn-secondary" id="btn-test-telegram">⚡ GỬI THỬ TIN NHẮN TELEGRAM</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card text-center m-t-20 bg-glass-blue">
+                    <button class="btn btn-primary" id="btn-save-settings">
+                        💾 LƯU TOÀN BỘ CẤU HÌNH HỆ THỐNG
+                    </button>
+                </div>
+            </section>
+            
+        </main>
+        
+    </div>
+
+    <!-- Lightbox phóng to ảnh sự kiện -->
+    <div class="lightbox" id="lightbox">
+        <span class="close-lightbox" id="close-lightbox">&times;</span>
+        <img class="lightbox-content" id="lightbox-img" src="" alt="Ảnh chụp thực tế">
+        <div id="lightbox-caption">Ảnh chụp xâm nhập</div>
+    </div>
+
+    <!-- Nạp Javascript điều khiển chính -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
